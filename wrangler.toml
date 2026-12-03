@@ -1,0 +1,7 @@
+name = "bavia"
+pages_build_output_dir = "."
+compatibility_date = "2025-02-04"
+
+[[kv_namespaces]]
+binding = "BV"
+id = "b11e5a76e63447af8f24a1688687b964"
