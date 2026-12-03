@@ -444,13 +444,15 @@ const TRC=(()=>{try{return JSON.parse(localStorage.getItem('bv_trc')||'{}')}catc
 function revk(){REVK={};Object.keys(T).forEach(k=>{T[k].forEach(v=>{if(v&&v.length>1&&!REVK[v])REVK[v]=k});Object.keys(XT).forEach(c=>{const v=XT[c][k];if(v&&v.length>1&&!REVK[v])REVK[v]=k})})}
 function tx(s){if(s==null||s==='')return s;s=String(s);if(!REVK)revk();const k=REVK[s];if(k)return t(k);if(s==='Rhön Scooter'||P.some(p=>p.n===s)||(typeof gP==='function'&&gP().some(p=>p.n===s)))return s;const o=CFG.tr&&CFG.tr[s]&&CFG.tr[s][lang];if(o)return o;const ck=lang+'|'+s;if(TRC[ck])return TRC[ck];if(/^[\d\s€%+\-−.,:·/()#]*$/.test(s)||s.length>300)return s;if(!TRF.has(ck)&&!TRQ.has(ck)){TRQ.add(ck);clearTimeout(TRB);TRB=setTimeout(trRun,150)}return s}
 /* auto-translation through Claude (artifacts block other hosts, so Google/MyMemory never answered) */
-let SMP=null,SMPOFF=false;const smpP=(async()=>{try{SMP=window.claude&&window.claude.use?await window.claude.use('sample'):null}catch(e){SMP=null}if(!SMP)SMPOFF=true;else if(TRQ.size||TRF.size){TRF.clear();trRun()}return SMP})();
+const HOSTED=!(window.claude&&window.claude.use);let SMP=null,SMPOFF=false;const smpP=(async()=>{try{SMP=window.claude&&window.claude.use?await window.claude.use('sample'):null}catch(e){SMP=null}if(!SMP)SMPOFF=true;else if(TRQ.size||TRF.size){TRF.clear();trRun()}return SMP})();
 const lnm=l=>{const x=(typeof LANGS!=='undefined'&&LANGS.find(q=>q[0]===l));return x?x[2]+' ('+l+')':l};
-async function trBatch(l,list){if(!SMP)return null;
+async function gtOne(l,s){try{const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+encodeURIComponent(l)+'&dt=t&q='+encodeURIComponent(s));if(!r.ok)return null;const j=await r.json();const o=(j&&j[0]||[]).map(x=>x&&x[0]||'').join('');return o||null}catch(e){return null}}
+async function gtBatch(l,list){const out=new Array(list.length).fill(null);let i=0;const w=async()=>{while(i<list.length){const k=i++;out[k]=await gtOne(l,list[k])}};await Promise.all([w(),w(),w(),w(),w()]);return out}
+async function trBatch(l,list){if(!SMP)return HOSTED?gtBatch(l,list):null;
  const p='You translate short texts for a food, taxi and delivery app (banners, categories, product names, buttons).\nTranslate every string in the JSON array below into '+lnm(l)+'. The source strings can be in any language (often Azerbaijani, German or English); if a string is already in '+lnm(l)+', return it unchanged.\nKeep emojis, numbers, prices, percentages, promo codes, brand and restaurant names exactly as they are. Keep it short and natural, like real app text. Keep the same capitalisation style.\nAnswer with ONLY a JSON array of strings: same length, same order.\n\n'+JSON.stringify(list);
  try{const r=await SMP.json(p,{modelTier:'quick'});return Array.isArray(r)&&r.length===list.length?r.map(x=>typeof x==='string'?x:null):null}
  catch(e){if(e&&(e.code==='not_granted'||e.code==='unavailable'))SMPOFF=true;return null}}
-async function trRun(){if(!SMP){if(!SMPOFF)return;[...TRQ].forEach(k=>TRF.add(k));TRQ.clear();return}
+async function trRun(){if(!SMP&&!HOSTED){if(!SMPOFF)return;[...TRQ].forEach(k=>TRF.add(k));TRQ.clear();return}
  const ks=[...TRQ];TRQ.clear();const by={};ks.forEach(ck=>{const i=ck.indexOf('|');(by[ck.slice(0,i)]=by[ck.slice(0,i)]||[]).push(ck.slice(i+1))});let ch=0;
  for(const l of Object.keys(by)){const L=by[l];for(let o=0;o<L.length;o+=40){const part=L.slice(o,o+40),r=await trBatch(l,part);
   part.forEach((s,j)=>{const ck=l+'|'+s,x=r&&r[j];if(x){TRC[ck]=x;ch++}else TRF.add(ck)})}}
@@ -905,7 +907,7 @@ function adPvR(){const e=document.getElementById('adpv');if(!e||!AD.dr)return;co
 function imgPick(cb,raw){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{if(raw&&/gif|svg|webp/.test(f.type)){if(r.result.length>1100000){toast('⚠ Fayl çox böyükdür (max ~800 KB)');return}cb(r.result);return}const im=new Image();im.onload=()=>{const m=raw?256:720,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext('2d');if(!raw){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)}x.drawImage(im,0,0,c.width,c.height);cb(raw?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.74))};im.src=r.result};r.readAsDataURL(f)};i.click()}
 const AD={tab:'dash',dr:null,cf:''};
 const ADT=[['dash','📊','Panel'],['ban','🖼️','Bannerlər'],['cat','🗂️','Kateqoriyalar'],['par','🏪','Tərəfdaşlar'],['pro','🎁','Promokodlar'],['pk','📦','Paket səhifələri'],['set','⚙️','Parametrlər']];
-let EDIT=false;(async()=>{try{const u=window.claude&&window.claude.use?await window.claude.use('user'):null;EDIT=!!(u&&((await u.isOwner())||(await u.canEdit())))}catch(e){EDIT=false}if(EDIT){if(typeof render==='function'&&U)render();if(location.hash==='#admin'&&U)admOpen()}})();
+let EDIT=false,ADMPW='';(async()=>{if(HOSTED){try{ADMPW=sessionStorage.getItem('bv_pw')||''}catch(e){}if(!ADMPW&&location.hash==='#admin'){await new Promise(r=>setTimeout(r,300));ADMPW=prompt('BAvia panel şifrəsi (ilk dəfədirsə, yeni şifrə yazın):')||''}if(ADMPW){try{const r=await fetch('/api/auth',{method:'POST',headers:{'x-admin-pass':ADMPW}});EDIT=r.ok}catch(e){EDIT=false}if(EDIT){try{sessionStorage.setItem('bv_pw',ADMPW)}catch(e){}}else{try{sessionStorage.removeItem('bv_pw')}catch(e){}if(location.hash==='#admin')alert('Şifrə yanlışdır.')}}if(EDIT){if(typeof render==='function'&&U)render();if(location.hash==='#admin'&&U)admOpen()}return}try{const u=window.claude&&window.claude.use?await window.claude.use('user'):null;EDIT=!!(u&&((await u.isOwner())||(await u.canEdit())))}catch(e){EDIT=false}if(EDIT){if(typeof render==='function'&&U)render();if(location.hash==='#admin'&&U)admOpen()}})();
 function admOpen(){if(!EDIT)return;let e=$('#adm');if(!e){e=document.createElement('div');e.id='adm';document.body.appendChild(e)}e.hidden=false;document.body.style.overflow='hidden';admR()}
 function admClose(){cfgFlush();const e=$('#adm');if(e)e.hidden=true;document.body.style.overflow='';if(location.hash==='#admin')history.replaceState(null,'',location.pathname+location.search);render()}
 function admTab(k){AD.tab=k;AD.dr=null;AD.cf='';admR()}
@@ -999,15 +1001,23 @@ function txAll(){const out=new Set(TXFIX);const ok=v=>typeof v==='string'&&v.len
  const walk=(o,k)=>{if(TXSKIPK.has(k))return;if(typeof o==='string'){if(ok(o))out.add(o);return}if(Array.isArray(o)){o.forEach(x=>walk(x,''));return}if(o&&typeof o==='object')for(const kk in o)walk(o[kk],kk)};
  const c=clone(CFG);(c.C||[]).forEach(x=>{if(Array.isArray(x)){if(x[4])walk(x[4],'');x.length=0}});walk(c,'');(c.P||[]).forEach(p=>(p.i||[]).forEach(i=>{if(Array.isArray(i)&&i[0])walk(i[0],'')}));
  if(!REVK)revk();return [...out].filter(x=>!REVK[x])}
-async function txPre(msg){const sm=await smpP;if(!sm)return {miss:-1};const all=txAll(),L=LANGS.map(x=>x[0]);let done=0,miss=0;const jobs=[];
+async function txPre(msg){const sm=await smpP;if(!sm&&!HOSTED)return {miss:-1};const all=txAll(),L=LANGS.map(x=>x[0]);let done=0,miss=0;const jobs=[];
  for(const l of L){const need=all.filter(x=>!TRC[l+'|'+x]&&!(CFG.tr&&CFG.tr[x]&&CFG.tr[x][l]));for(let i=0;i<need.length;i+=40)jobs.push([l,need.slice(i,i+40)])}
  const tot=jobs.length;if(!tot)return {miss:0};
  const run=async()=>{while(jobs.length){const [l,part]=jobs.shift();let r=await trBatch(l,part);if(!r)r=await trBatch(l,part);part.forEach((x,j)=>{if(r&&r[j])TRC[l+'|'+x]=r[j];else miss++});done++;msg&&msg(`🌍 Tərcümə: ${Math.round(done/tot*100)}%`)}};
  await Promise.all([run(),run(),run(),run()]);try{localStorage.setItem('bv_trc',JSON.stringify(TRC))}catch(e){}return {miss}}
 
+async function adPubH(){PUBST='busy';PUBMSG='🌍 Bütün dillərə tərcümə hazırlanır…';admR();cfgFlush();
+ const upd=m=>{PUBMSG=m;const e=document.querySelector('#adpubbar b');if(e)e.textContent=m};let TRM=0;try{const r=await txPre(upd);TRM=r.miss}catch(e){}upd('⏳ Yadda saxlanılır…');
+ try{const pub=clone(CFG);pub._ts=Date.now();const tr=pub.tr||{};for(const ck in TRC){const i=ck.indexOf('|');const l=ck.slice(0,i),s=ck.slice(i+1);(tr[s]=tr[s]||{})[l]=TRC[ck]}pub.tr=tr;
+  const r=await fetch('/api/config',{method:'POST',headers:{'content-type':'application/json','x-admin-pass':ADMPW},body:JSON.stringify(pub).replace(/</g,'\\u003c')});
+  if(r.status===401){toast('⚠ Şifrə yanlışdır. Səhifəni yeniləyib yenidən daxil olun.');return}if(!r.ok)throw {code:'h'+r.status};
+  try{localStorage.setItem('bv_cfgm',JSON.stringify({dirty:false}))}catch(e){}DIRTY=false;toast(TRM>0?'✓ Yadda saxlanıldı. Bəzi tərcümələr alınmadı, bir daha basın.':'✓ Yadda saxlanıldı və bütün dillərə tərcümə olundu. Hamı görür.')}
+ catch(e){try{localStorage.setItem('bv_cfgm',JSON.stringify({dirty:true}))}catch(_){}toast('⚠ Yadda saxlamaq alınmadı ('+(e&&e.code||'internet')+'). Bir daha basın.')}
+ finally{PUBST='';PUBMSG='';admR()}}
 function pubBar(){const busy=PUBST==='busy';return `<div id="adpubbar" class="apb ${DIRTY?'dirty':''}"><div><b>${busy?(PUBMSG||'⏳ Dərc olunur…'):DIRTY?'● Dərc olunmamış dəyişikliklər var':'✓ Hamı son versiyanı görür'}</b><small>${DIRTY?'Bu dəyişikliklər hələ yalnız bu cihazdadır. Basın ki, itməsin və linki açan hər kəs görsün.':'Dəyişiklik etdikdə burada "Yadda saxla" düyməsi aktiv olacaq.'}</small></div><button class="adp" ${busy?'disabled':''} onclick="adPub()">💾 Yadda saxla və hamıya göstər</button></div>`}
 async function selfSrc(){const r=await fetch(location.href,{cache:'no-store'});if(!r.ok)throw {code:'src'};const s=await r.text();if(!/^<!doctype html><html><head><meta charset=utf8>/i.test(s)||s.indexOf('<script id="bvpub" type="application/json">')<0)throw {code:'src'};return s}
-async function adPub(){if(PUBST==='busy')return;const art=await artP;if(!art){toast('⚠ Dərc bu baxışda mümkün deyil. Səhifəni claude.ai-da açın.');return}
+async function adPub(){if(PUBST==='busy')return;if(HOSTED)return adPubH();const art=await artP;if(!art){toast('⚠ Dərc bu baxışda mümkün deyil. Səhifəni claude.ai-da açın.');return}
  PUBST='busy';PUBMSG='🌍 Bütün dillərə tərcümə hazırlanır…';admR();cfgFlush();
  const upd=m=>{PUBMSG=m;const e=document.querySelector('#adpubbar b');if(e)e.textContent=m};let TRM=0;try{const r=await txPre(upd);TRM=r.miss}catch(e){}upd('⏳ Dərc olunur…');
  try{const pub=clone(CFG);pub._ts=Date.now();const tr=pub.tr||{};for(const ck in TRC){const i=ck.indexOf('|');const l=ck.slice(0,i),s=ck.slice(i+1);(tr[s]=tr[s]||{})[l]=TRC[ck]}pub.tr=tr;

@@ -1,0 +1,3 @@
+import {authOk} from '../../lib/bv.js';
+export async function onRequestGet({env}){const c=env.BV&&await env.BV.get('cfg');return new Response(c||'{}',{headers:{'content-type':'application/json','cache-control':'no-store'}})}
+export async function onRequestPost({env,request}){if(!env.BV)return new Response('no storage',{status:503});if(!(await authOk(env,request,false)))return new Response('auth',{status:401});const t=await request.text();try{JSON.parse(t)}catch(e){return new Response('bad json',{status:400})}if(t.includes('</'))return new Response('bad',{status:400});await env.BV.put('cfg',t);return new Response(null,{status:204})}
