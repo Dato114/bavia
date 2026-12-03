@@ -658,8 +658,8 @@ function backStep(){
  if(U&&tab==='home'&&cat!=='all'){catGo('all');return}
  if(U&&tab!=='home'){go('home');window.scrollTo(0,0);return}
 }
-addEventListener('popstate',()=>{HG=false;backStep();hArm()});
-addEventListener('pointerdown',()=>{if(!HG)hArm()},true);
+let HGU=false;addEventListener('popstate',()=>{HG=false;HGU=false;backStep();hArm()});
+addEventListener('pointerdown',()=>{if(!HGU){HGU=true;hArm()}},true);addEventListener('touchstart',()=>{if(!HGU){HGU=true;hArm()}},{capture:true,passive:true});
 hArm();
 function tone(){const r=document.getElementById('app');if(!r)return;const y0=window.scrollY;r.querySelectorAll('h1,h2,h3,.ct,.dts,.top,label,p,:scope>.mu,:scope>b,.avw~*,.rh').forEach(e=>{if(e.closest('.pc,.box,.card,.bi,.wal,.srch,.dc,.hdg'))return;const b=e.getBoundingClientRect(),c=b.top+y0+b.height/2;e.classList.toggle('onDk',c<780)})}
 addEventListener('resize',()=>tone());
