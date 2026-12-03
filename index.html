@@ -658,9 +658,10 @@ function backStep(){
  if(U&&tab==='home'&&cat!=='all'){catGo('all');return}
  if(U&&tab!=='home'){go('home');window.scrollTo(0,0);return}
 }
-let HGU=false;addEventListener('popstate',()=>{HG=false;HGU=false;backStep();hArm()});
-['click','touchend','pointerup','keydown'].forEach(ev=>addEventListener(ev,()=>{if(!HGU){HGU=true;hArm()}},{capture:true,passive:true}));
-hArm();
+let HD=0;function hFill(n){try{while(HD<n){history.pushState({bv:Date.now()+HD},'',location.href);HD++}HG=true}catch(e){}}
+addEventListener('popstate',()=>{HD=Math.max(0,HD-1);backStep();hFill(HD+1)});
+['click','touchend','pointerup','keydown'].forEach(ev=>addEventListener(ev,()=>hFill(25),{capture:true,passive:true}));
+hFill(1);
 function tone(){const r=document.getElementById('app');if(!r)return;const y0=window.scrollY;r.querySelectorAll('h1,h2,h3,.ct,.dts,.top,label,p,:scope>.mu,:scope>b,.avw~*,.rh').forEach(e=>{if(e.closest('.pc,.box,.card,.bi,.wal,.srch,.dc,.hdg'))return;const b=e.getBoundingClientRect(),c=b.top+y0+b.height/2;e.classList.toggle('onDk',c<780)})}
 addEventListener('resize',()=>tone());
 function render(){requestAnimationFrame(tone);document.documentElement.lang=lang;document.documentElement.style.setProperty('--lbg',CFG.logoBg||'#004318');$('#app').innerHTML=!U?regV():({home:homeV,orders:ordV,wallet:walV,profile:proV}[tab])();
